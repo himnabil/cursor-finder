@@ -24,5 +24,20 @@ printf '%s\n' \
   '</dict></plist>' > $app/Contents/Info.plist
 
 codesign --force --sign - $app
-open $app
-echo "Installed $app"
+
+# Start at login (and now) via a LaunchAgent. Remove with:
+#   launchctl bootout gui/(id -u)/com.himnabil.cursor-finder; rm ~/Library/LaunchAgents/com.himnabil.cursor-finder.plist
+set agent ~/Library/LaunchAgents/com.himnabil.cursor-finder.plist
+mkdir -p ~/Library/LaunchAgents
+printf '%s\n' \
+  '<?xml version="1.0" encoding="UTF-8"?>' \
+  '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+  '<plist version="1.0"><dict>' \
+  '<key>Label</key><string>com.himnabil.cursor-finder</string>' \
+  '<key>ProgramArguments</key><array><string>'$app'/Contents/MacOS/CursorFinder</string></array>' \
+  '<key>RunAtLoad</key><true/>' \
+  '<key>ProcessType</key><string>Interactive</string>' \
+  '</dict></plist>' > $agent
+launchctl bootout gui/(id -u)/com.himnabil.cursor-finder 2>/dev/null
+launchctl bootstrap gui/(id -u) $agent
+echo "Installed $app (starts at login)"

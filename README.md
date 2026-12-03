@@ -13,7 +13,7 @@ Lost your mouse cursor on a multi-screen Mac? Click the menu-bar icon (or press 
 .build/release/CursorFinder
 ```
 
-Install as a menu-bar app (builds a bundle into ~/Applications and launches it):
+Install as a menu-bar app (builds a bundle into ~/Applications, starts it now and at every login via a LaunchAgent):
 
 ```fish
 ./install.fish
