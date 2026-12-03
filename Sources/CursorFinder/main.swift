@@ -1,57 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
 
-// Neon Phantasm palette
-let neonYellow = NSColor(srgbRed: 1.0, green: 0.941, blue: 0.122, alpha: 1)
-let neonCyan = NSColor(srgbRed: 0, green: 0.961, blue: 1.0, alpha: 1)
-let neonMagenta = NSColor(srgbRed: 1.0, green: 0, blue: 0.898, alpha: 1)
-
-/// Draws the overlay for one screen. `cursor` is in view coordinates, nil on screens without the cursor.
-final class OverlayView: NSView {
-    let cursor: NSPoint?
-    let label: String
-    var phase: CGFloat = 0 { didSet { needsDisplay = true } }
-
-    init(frame: NSRect, cursor: NSPoint?, label: String) {
-        self.cursor = cursor
-        self.label = label
-        super.init(frame: frame)
-    }
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        if let c = cursor {
-            // yellow border around the screen holding the cursor
-            neonYellow.setStroke()
-            let border = NSBezierPath(rect: bounds.insetBy(dx: 6, dy: 6))
-            border.lineWidth = 12
-            border.stroke()
-            // pulsing rings converging on the cursor
-            for i in 0..<3 {
-                let p = (phase + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
-                let r = 40 + (1 - p) * 260
-                let color = (i % 2 == 0 ? neonCyan : neonMagenta).withAlphaComponent(0.3 + 0.7 * p)
-                ctx.setStrokeColor(color.cgColor)
-                ctx.setLineWidth(8)
-                ctx.strokeEllipse(in: NSRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-            }
-            ctx.setFillColor(neonYellow.cgColor)
-            ctx.fillEllipse(in: NSRect(x: c.x - 10, y: c.y - 10, width: 20, height: 20))
-        } else {
-            NSColor.black.withAlphaComponent(0.75).setFill()
-            bounds.fill()
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 48, weight: .bold),
-                .foregroundColor: neonCyan,
-            ]
-            let s = NSAttributedString(string: label, attributes: attrs)
-            let size = s.size()
-            s.draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2))
-        }
-    }
-}
-
 // MARK: - Hotkey settings
 
 struct HotKeySetting {
@@ -124,6 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         installHotKeyHandler()
         applyHotKey()
+        if CommandLine.arguments.contains("--settings") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.openSettings() }
+        }
         if CommandLine.arguments.contains("--flash") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.flash() }
         }
@@ -144,6 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             current.isEnabled = false
             _ = item("Change Hotkey…", #selector(changeHotKey))
             _ = item("Reset Hotkey to Default", #selector(resetHotKey))
+            menu.addItem(.separator())
+            _ = item("Settings…", #selector(openSettings), ",")
             menu.addItem(.separator())
             let quit = menu.addItem(withTitle: "Quit Cursor Finder", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             quit.target = NSApp
@@ -174,6 +128,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let id = EventHotKeyID(signature: OSType(0x43464E44), id: 1)
         RegisterEventHotKey(UInt32(hotKey.code), UInt32(hotKey.mods), id, GetApplicationEventTarget(), 0, &hotKeyRef)
         statusItem?.button?.toolTip = "Cursor Finder (\(hotKey.label))"
+    }
+
+    @objc func openSettings() {
+        SettingsWindowController.shared.onPreview = { [weak self] in self?.flash() }
+        SettingsWindowController.shared.show()
     }
 
     @objc func resetHotKey() {
@@ -239,7 +198,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             windows.append(w)
         }
         let start = Date()
-        let duration = 1.8
+        let duration = FlashSettings.current.duration
+        let speed = FlashSettings.current.speed
         timer = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] t in
             guard let self else { return }
             let elapsed = Date().timeIntervalSince(start)
@@ -247,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let alpha = elapsed > duration - 0.4 ? CGFloat((duration - elapsed) / 0.4) : 1
             for w in self.windows {
                 w.alphaValue = alpha
-                (w.contentView as? OverlayView)?.phase = CGFloat((elapsed * 1.2).truncatingRemainder(dividingBy: 1))
+                (w.contentView as? OverlayView)?.phase = CGFloat((elapsed * speed).truncatingRemainder(dividingBy: 1))
             }
         }
     }

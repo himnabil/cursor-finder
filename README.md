@@ -4,6 +4,7 @@ Lost your mouse cursor on a multi-screen Mac? Click the menu-bar icon (or press 
 
 - Left-click the menu-bar icon: flash. Right-click (or Ctrl-click): menu with **Find Cursor**, **Change Hotkey…** (press the new combo, Esc cancels; needs ⌃, ⌥ or ⌘), **Reset Hotkey to Default**, and Quit. The hotkey is saved between launches.
 - No permissions needed. Overlays are click-through and fade after ~2 s.
+- Right-click > **Settings…** to change colors, ring count/size/speed/direction, border, center dot, duration and dimming of other screens (live **Preview**, **Reset to Defaults**). Settings persist.
 - Test without clicking: `.build/release/CursorFinder --flash`
 
 ## Build & run
