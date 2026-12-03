@@ -2,8 +2,8 @@ import AppKit
 
 /// Draws the overlay for one screen. `cursor` is in view coordinates, nil on screens without the cursor.
 final class OverlayView: NSView {
-    let cursor: NSPoint?
-    let label: String
+    var cursor: NSPoint? { didSet { needsDisplay = true } }   // updated every frame so the rings follow the pointer
+    var label: String { didSet { needsDisplay = true } }
     let settings = FlashSettings.current
     var phase: CGFloat = 0 { didSet { needsDisplay = true } }
 

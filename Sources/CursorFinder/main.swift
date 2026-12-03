@@ -205,8 +205,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let elapsed = Date().timeIntervalSince(start)
             if elapsed >= duration { self.dismiss(); return }
             let alpha = elapsed > duration - 0.4 ? CGFloat((duration - elapsed) / 0.4) : 1
+            // follow the pointer, including when it moves to another screen
+            let mouse = NSEvent.mouseLocation
+            let screenName = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) })?.localizedName ?? "another screen"
             for w in self.windows {
                 w.alphaValue = alpha
+                if let v = w.contentView as? OverlayView {
+                    v.cursor = NSMouseInRect(mouse, w.frame, false)
+                        ? NSPoint(x: mouse.x - w.frame.minX, y: mouse.y - w.frame.minY) : nil
+                    v.label = "Cursor is on \(screenName)"
+                }
                 (w.contentView as? OverlayView)?.phase = CGFloat((elapsed * speed).truncatingRemainder(dividingBy: 1))
             }
         }
